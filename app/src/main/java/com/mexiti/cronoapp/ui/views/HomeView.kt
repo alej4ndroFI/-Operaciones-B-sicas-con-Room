@@ -17,9 +17,22 @@ import androidx.navigation.NavController
 import com.mexiti.cronoapp.R
 import com.mexiti.cronoapp.ui.components.FloatButton
 import com.mexiti.cronoapp.ui.components.MainTitle
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import me.saket.swipe.SwipeAction
+import me.saket.swipe.SwipeableActionsBox
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.ui.unit.dp
+import com.mexiti.cronoapp.ui.components.CronCard
+import com.mexiti.cronoapp.ui.components.formatTiempo
+import com.mexiti.cronoapp.viewmodel.DataViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeView(navController: NavController){
+fun HomeView(navController: NavController, dataVM:DataViewModel){
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(title = { MainTitle(title = stringResource(id = R.string.app_name)) },
@@ -27,42 +40,50 @@ fun HomeView(navController: NavController){
                     containerColor = MaterialTheme.colorScheme.primary
                 )
             )
-
         },
         floatingActionButton = {
             FloatButton {
                 navController.navigate("AddView")
-
             }
         }
     ) {
-            ContentHomeView( it = it, navController)
+        ContentHomeView( it = it, navController, dataVM )
     }
 }
 
 @Composable
-fun ContentHomeView(it: PaddingValues,
-                    navController: NavController
-){
+fun ContentHomeView(it: PaddingValues, navController: NavController, dataVM: DataViewModel) {
     Column(
         modifier = Modifier.padding(it)
     ) {
-        LazyColumn{
+        // Recolección reactiva de los datos
+        val dataList by dataVM.cronoList.collectAsState()
 
-        /*
-        Show a collection about timing
-         */
+        LazyColumn {
+            items(dataList) { item ->
 
+                // Configuración de la acción de Swipe
+                val delete = SwipeAction(
+                    icon = rememberVectorPainter(image = Icons.Default.Delete),
+                    background = Color.Red,
+                    onSwipe = {
+                        dataVM.deleteCrono(item)
+                    }
+                )
+
+                // Contenedor que permite deslizar para eliminar y tocar para editar
+                SwipeableActionsBox(
+                    startActions = listOf(delete),
+                    swipeThreshold = 150.dp
+                ) {
+                    CronCard(
+                        title = item.title,
+                        crono = formatTiempo(time = item.crono)
+                    ) {
+                        navController.navigate("EditView/${item.id}")
+                    }
+                }
+            }
         }
-
     }
-
-}
-
-
-
-@Preview
-@Composable
-fun HomeViewPreview(){
-   // HomeView()
 }
